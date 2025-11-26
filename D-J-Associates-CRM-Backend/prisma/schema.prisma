@@ -1,0 +1,498 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     Int             @id @default(autoincrement())
+  username               String          @unique
+  password               String
+  firstName              String?
+  lastName               String?
+  whatsappNumber         String?
+  email                  String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  roleId                 Int
+  Task                   Task[]
+  createdTasks           Task[]          @relation("taskCreatedBy")
+  updatedTasks           Task[]          @relation("taskUpdatedBy")
+  updatedCompanies       Company[]       @relation("companyUpdated")
+  updatedCustomers       Customer[]      @relation("customerUpdated")
+  Customer               Customer[]
+  updatedGroups          Group[]         @relation("groupUpdated")
+  updateByLogs           Logs[]          @relation("updateByLogs")
+  Logs                   Logs[]
+  updatedProducts        Product[]       @relation("productUpdated")
+  Product                Product[]
+  quotationApprovedBy    Quotation[]     @relation("quotationApprovedBy")
+  quotationAssignedTo    Quotation[]     @relation("quotationAssignedTo")
+  quotationCreatedBy     Quotation[]     @relation("quotationCreatedBy")
+  obsoleteQuotation      Quotation[]     @relation("obsoleteQuotation")
+  quotationUpdatedBy     Quotation[]     @relation("quotationUpdatedBy")
+  Quotation              Quotation[]
+  salesOrderAssignedTo   SalesOrder[]    @relation("salesOrderAssignedTo")
+  salesOrderCreatedBy    SalesOrder[]    @relation("salesOrderCreatedBy")
+  obsoleteSalesOrder     SalesOrder[]    @relation("obsoleteSalesOrder")
+  salesOrderUpdatedBy    SalesOrder[]    @relation("salesOrderUpdatedBy")
+  SalesOrder             SalesOrder[]
+  updatedStockCategories StockCategory[] @relation("stockCategoryUpdated")
+  createdStockGroups     StockGroup[]    @relation("stockGroupCreatedBy")
+  updatedStockGroups     StockGroup[]    @relation("stockGroupUpdatedBy")
+  role                   Role            @relation(fields: [roleId], references: [id])
+
+  @@map("users")
+}
+
+model Company {
+  id              Int      @id @default(autoincrement())
+  name            String
+  notes           String?  @db.VarChar(2000)
+  address         String?
+  mobile          String?
+  GSTno           String?
+  landlineNo      String?
+  salesEmails     String[]
+  marketingEmails String[]
+  website         String?
+  pinCode         String?
+  image           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  updatedById     Int?
+  updatedBy       User?    @relation("companyUpdated", fields: [updatedById], references: [id])
+  Logs            Logs[]
+
+  @@map("companies")
+}
+
+model Role {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  permissions   Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  isGlobalAdmin Boolean  @default(false)
+  Logs          Logs[]
+  users         User[]
+
+  @@map("roles")
+}
+
+model Logs {
+  id              Int            @id @default(autoincrement())
+  action          LogAction
+  previousValues  Json?
+  newValues       Json?
+  createdAt       DateTime       @default(now())
+  updatedById     Int?
+  userId          Int?
+  companyId       Int?
+  roleId          Int?
+  productId       Int?
+  customerId      Int?
+  stockGroupId    Int?
+  stockCategoryId Int?
+  groupId         Int?
+  taskId          Int?
+  quotationId     Int?
+  salesOrderId    Int?
+  company         Company?       @relation(fields: [companyId], references: [id])
+  customer        Customer?      @relation(fields: [customerId], references: [id])
+  group           Group?         @relation(fields: [groupId], references: [id])
+  product         Product?       @relation(fields: [productId], references: [id])
+  quotation       Quotation?     @relation("quotationLogs", fields: [quotationId], references: [id])
+  role            Role?          @relation(fields: [roleId], references: [id])
+  salesOrder      SalesOrder?    @relation("salesOrderLogs", fields: [salesOrderId], references: [id])
+  stockCategory   StockCategory? @relation(fields: [stockCategoryId], references: [id])
+  stockGroup      StockGroup?    @relation(fields: [stockGroupId], references: [id])
+  task            Task?          @relation(fields: [taskId], references: [id])
+  updatedBy       User?          @relation("updateByLogs", fields: [updatedById], references: [id])
+  user            User?          @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("logs")
+}
+
+model Task {
+  id           Int      @id @default(autoincrement())
+  title        String
+  description  String?
+  assignedToId Int?
+  regarding    String?
+  createdOn    DateTime @default(now())
+  createdById  Int?
+  updatedById  Int?
+  status       Status   @default(TODO)
+  order        Float
+  notes        Json?    @default("[]")
+  assignedTo   User?    @relation(fields: [assignedToId], references: [id])
+  createdBy    User?    @relation("taskCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?    @relation("taskUpdatedBy", fields: [updatedById], references: [id])
+  Logs         Logs[]
+
+  @@index([status, order])
+}
+
+model Group {
+  id                    Int        @id @default(autoincrement())
+  name                  String
+  alias                 String?
+  type                  GroupType
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  updatedById           Int?
+  customerCountries     Customer[] @relation("customerCountry")
+  customerLedgerTypes   Customer[] @relation("customerLedgerType")
+  customerStates        Customer[] @relation("customerState")
+  updatedBy             User?      @relation("groupUpdated", fields: [updatedById], references: [id])
+  Logs                  Logs[]
+  productAlternateUnits Product[]  @relation("productAlternateUnit")
+  productUnits          Product[]  @relation("productUnit")
+
+  @@map("groups")
+}
+
+model StockGroup {
+  id            Int          @id @default(autoincrement())
+  name          String
+  description   String?
+  alias         String?
+  parentGroupId Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  createdById   Int?
+  updatedById   Int?
+  Logs          Logs[]
+  products      Product[]
+  createdBy     User?        @relation("stockGroupCreatedBy", fields: [createdById], references: [id])
+  parentGroup   StockGroup?  @relation("StockGroupToStockGroup", fields: [parentGroupId], references: [id])
+  childGroups   StockGroup[] @relation("StockGroupToStockGroup")
+  updatedBy     User?        @relation("stockGroupUpdatedBy", fields: [updatedById], references: [id])
+
+  @@map("stock_groups")
+}
+
+model StockCategory {
+  id               Int             @id @default(autoincrement())
+  name             String          @unique
+  alias            String?
+  parentCategoryId Int?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  updatedById      Int?
+  Logs             Logs[]
+  products         Product[]
+  parentCategory   StockCategory?  @relation("StockCategoryToStockCategory", fields: [parentCategoryId], references: [id])
+  childCategories  StockCategory[] @relation("StockCategoryToStockCategory")
+  updatedBy        User?           @relation("stockCategoryUpdated", fields: [updatedById], references: [id])
+
+  @@map("stock_categories")
+}
+
+model Customer {
+  id                      Int          @id @default(autoincrement())
+  ledgerTypeId            Int?
+  name                    String
+  alias                   String?
+  maintainBalance         Boolean      @default(false)
+  defaultCreditPeriod     Int?         @default(30)
+  checkCreditDays         Boolean      @default(false)
+  activeInterest          Boolean      @default(false)
+  isTDSDeductable         Boolean      @default(false)
+  isTCSApplication        Boolean      @default(false)
+  address                 String?
+  customerType            String?      @default("END_USER")
+  msmeNumber              String?
+  iecCode                 String?
+  natureOfBusiness        String?
+  otherBankDetails        Json?        @default("[]")
+  stateId                 Int?
+  countryId               Int?
+  pinCode                 String?
+  area                    String?
+  city                    String?
+  landmark                String?
+  primaryMobile           String?
+  provideContactDetails   Boolean      @default(false)
+  gstNo                   String?
+  gstRegistrationType     String?
+  gstin                   String?
+  panNo                   String?
+  tinNo                   String?
+  provideBank             Boolean      @default(false)
+  accountNo               String?
+  bankName                String?
+  ifscCode                String?
+  branchName              String?
+  placeOfSupply           String?
+  isTransporter           Boolean      @default(false)
+  description             String?
+  note                    String?
+  creditLimit             Float?
+  openingBalance          Float?
+  positionIndex           Int?
+  email                   String?
+  website                 String?
+  whatsappNo              String?
+  isAlterMaingDetails     Boolean      @default(false)
+  alterAddresses          Json?        @default("[]")
+  contactDetails          Json?        @default("[]")
+  setAdditionalGSTDetails Boolean      @default(false)
+  phoneNo                 String?
+  designation             String?
+  contactName             String?
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+  updatedById             Int?
+  userId                  Int?
+  country                 Group?       @relation("customerCountry", fields: [countryId], references: [id])
+  ledgerType              Group?       @relation("customerLedgerType", fields: [ledgerTypeId], references: [id])
+  state                   Group?       @relation("customerState", fields: [stateId], references: [id])
+  updatedBy               User?        @relation("customerUpdated", fields: [updatedById], references: [id])
+  User                    User?        @relation(fields: [userId], references: [id])
+  Logs                    Logs[]
+  quotations              Quotation[]  @relation("quotationCustomer")
+  salesOrders             SalesOrder[] @relation("salesOrderCustomer")
+
+  @@map("customers")
+}
+
+model Product {
+  id                         Int                  @id @default(autoincrement())
+  name                       String               @unique
+  alias                      String?
+  partNo                     String?
+  description                String?
+  stockGroupId               Int
+  stockCategoryId            Int?
+  unitId                     Int
+  alternateUnitId            Int?
+  gstApplicable              Boolean              @default(true)
+  hsnSacDetails              String?
+  taxabilityType             TaxabilityType       @default(TAXABLE)
+  gstRate                    Float?               @default(0)
+  supplyType                 SupplyType           @default(GOODS)
+  rateOfDuty                 Float?
+  notes                      String?
+  openingBalance             Float?
+  mrpDetail                  Float?
+  mrpHistory                 Json?                @default("[]")
+  dataSheetUrl               String?
+  minStockLevel              Float?
+  maxStockLevel              Float?
+  value                      Float?
+  stock                      Float?               @default(0)
+  attachments                Json?                @default("[]")
+  rackLocation               String?
+  boxPackingQty              Float?
+  unitWeight                 Float?
+  unitSize                   String?
+  importDutyType             ImportDutyType?
+  catNo                      String?
+  isCustomDuty               Boolean              @default(false)
+  customDutyPercentage       Float?
+  swattchBharatTaxPercentage Float?
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+  updatedById                Int?
+  userId                     Int?
+  productLineItems           LineItem[]           @relation("productLineItems")
+  Logs                       Logs[]
+  alternateUnit              Group?               @relation("productAlternateUnit", fields: [alternateUnitId], references: [id])
+  stockCategory              StockCategory?       @relation(fields: [stockCategoryId], references: [id])
+  stockGroup                 StockGroup           @relation(fields: [stockGroupId], references: [id])
+  unit                       Group                @relation("productUnit", fields: [unitId], references: [id])
+  updatedBy                  User?                @relation("productUpdated", fields: [updatedById], references: [id])
+  User                       User?                @relation(fields: [userId], references: [id])
+  productSalesOrderLineItems SalesOrderLineItem[] @relation("productSalesOrderLineItems")
+
+  @@map("products")
+}
+
+model Quotation {
+  id                  Int             @id @default(autoincrement())
+  customerId          Int
+  status              QuotationStatus @default(DRAFT)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  representativeName  String?
+  assignedToId        Int?
+  approvedById        Int?
+  date                DateTime
+  referenceDate       DateTime
+  source              String?
+  contactNumber       String?
+  termsAndConditions  Json            @default("[]")
+  notes               String?
+  cashDiscount        Float?          @default(0)
+  createdById         Int?
+  updatedById         Int?
+  originalQuotationId Int?
+  countOfRevisedQuote Int             @default(0)
+  isObsolete          Boolean         @default(false)
+  obsoleteAt          DateTime?
+  obsoleteById        Int?
+  quotationNumber     String          @unique
+  userId              Int?
+  reminderDate        DateTime?
+  timeline            Json?           @default("[]")
+  lineItems           LineItem[]      @relation("quotationLineItems")
+  Logs                Logs[]          @relation("quotationLogs")
+  approvedBy          User?           @relation("quotationApprovedBy", fields: [approvedById], references: [id])
+  assignedTo          User?           @relation("quotationAssignedTo", fields: [assignedToId], references: [id])
+  createdBy           User?           @relation("quotationCreatedBy", fields: [createdById], references: [id])
+  customer            Customer        @relation("quotationCustomer", fields: [customerId], references: [id])
+  obsoleteBy          User?           @relation("obsoleteQuotation", fields: [obsoleteById], references: [id])
+  originalQuotation   Quotation?      @relation("quotationOriginal", fields: [originalQuotationId], references: [id])
+  revisedQuotations   Quotation[]     @relation("quotationOriginal")
+  updatedBy           User?           @relation("quotationUpdatedBy", fields: [updatedById], references: [id])
+  User                User?           @relation(fields: [userId], references: [id])
+
+  @@map("quotations")
+}
+
+model LineItem {
+  id          Int       @id @default(autoincrement())
+  quotationId Int
+  productId   Int
+  quantity    Float     @default(0)
+  rate        Float     @default(0)
+  gstRate     Float?    @default(0)
+  discount    Float?    @default(0)
+  description String?
+  remarks     String?
+  calculation String?
+  product     Product   @relation("productLineItems", fields: [productId], references: [id])
+  quotation   Quotation @relation("quotationLineItems", fields: [quotationId], references: [id])
+
+  @@map("line_items")
+}
+
+model CodeCounter {
+  id            Int    @id @default(autoincrement())
+  typeCode      String
+  financialYear String
+  lastNumber    Int    @default(0)
+
+  @@unique([typeCode, financialYear])
+  @@map("code_counters")
+}
+
+model SalesOrder {
+  id                 Int                  @id @default(autoincrement())
+  customerId         Int
+  deliveryAddress    Json?                @default("[]")
+  status             SalesOrderStatus     @default(PENDING)
+  soDate             DateTime
+  soNumber           String               @unique
+  source             String
+  referenceDate      DateTime
+  customerPONumber   String?
+  customerPODate     DateTime?
+  termsAndConditions Json                 @default("[]")
+  notes              String?
+  cashDiscount       Float?               @default(0)
+  freightCharge      Float?               @default(0)
+  roundOff           Float?               @default(0)
+  assignedToId       Int?
+  createdById        Int?
+  updatedById        Int?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  dispatchedAt       DateTime?
+  isObsolete         Boolean              @default(false)
+  obsoleteAt         DateTime?
+  obsoleteById       Int?
+  userId             Int?
+  Logs               Logs[]               @relation("salesOrderLogs")
+  lineItems          SalesOrderLineItem[] @relation("salesOrderLineItems")
+  assignedTo         User?                @relation("salesOrderAssignedTo", fields: [assignedToId], references: [id])
+  createdBy          User?                @relation("salesOrderCreatedBy", fields: [createdById], references: [id])
+  customer           Customer             @relation("salesOrderCustomer", fields: [customerId], references: [id])
+  obsoleteBy         User?                @relation("obsoleteSalesOrder", fields: [obsoleteById], references: [id])
+  updatedBy          User?                @relation("salesOrderUpdatedBy", fields: [updatedById], references: [id])
+  User               User?                @relation(fields: [userId], references: [id])
+
+  @@map("sales_orders")
+}
+
+model SalesOrderLineItem {
+  id           Int        @id @default(autoincrement())
+  salesOrderId Int
+  productId    Int
+  quantity     Float
+  rate         Float
+  gstRate      Float?     @default(0)
+  discount     Float
+  deliveryDate DateTime
+  deliveryNote String?
+  product      Product    @relation("productSalesOrderLineItems", fields: [productId], references: [id])
+  salesOrder   SalesOrder @relation("salesOrderLineItems", fields: [salesOrderId], references: [id])
+
+  @@map("sales_line_items")
+}
+
+enum LogAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum Status {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+  ON_HOLD
+}
+
+enum GroupType {
+  LEDGER_TYPE
+  STATE
+  COUNTRY
+  UNIT
+  BUSINESS_TYPE
+  INDUSTRY_TYPE
+}
+
+enum TaxabilityType {
+  EXEMPT
+  NIL_RATED
+  NON_GST
+  TAXABLE
+}
+
+enum SupplyType {
+  CAPITAL_GOODS
+  GOODS
+  SERVICES
+}
+
+enum ImportDutyType {
+  IMPORT
+  SWATCH_BHARAT_TAX
+  NOTES
+}
+
+enum QuotationStatus {
+  DRAFT
+  UNDER_REVIEW
+  APPROVED
+  CORRECTION_REQUIRED
+  SENT_TO_CUSTOMER
+  WON
+  LOST
+  REVISED
+}
+
+enum SalesOrderStatus {
+  PENDING
+  REJECT
+  DISPATCH
+}

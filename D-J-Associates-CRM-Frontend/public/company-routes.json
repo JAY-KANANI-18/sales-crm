@@ -1,0 +1,17 @@
+[
+  {
+    "id": "company1",
+    "name": "Company One",
+    "baseUrl": "http://localhost:5175/"
+  },
+  {
+    "id": "company2",
+    "name": "Company Two",
+    "baseUrl": "http://localhost:5176/"
+  },
+  {
+    "id": "company3",
+    "name": "Company Three",
+    "baseUrl": "http://localhost:5177/"
+  }
+]

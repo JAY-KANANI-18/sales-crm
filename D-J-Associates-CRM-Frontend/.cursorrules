@@ -1,0 +1,17 @@
+- this is an project made upon theme. try to use that theme components.
+- compoents lines should be less then 500.
+
+- in refactor code just reduce lines of code do not update name of any exports.
+- project structure is vary basic. in this project we have very basic logic like there is an table (datagrid) to show data. create and update forms.
+
+- do not repeat a single line of code!
+
+- follow folder structure like below
+        - src
+            - pages
+                - featureName
+                    - components
+                        - creates (creation forms, update forms)
+                        - tables (list)
+                    - hooks
+                    - constants
